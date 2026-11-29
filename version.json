@@ -2,5 +2,5 @@
   "version": "v2.6.0",
   "name": "The Vault Update",
   "details": "* New Vault tab with Vault Coins, a pretend currency that only exists inside SGS OS (not real money)\n* Casino games and a live multiplayer Jackpot table\n* Daily reward and quests (play games, login streaks)\n* Crate system and a shop with 24 collectible badges (Common, Rare, Epic, Legendary)\n* Show your Vault badge next to your name in chat\n* Daily loss limit and a \"Take a break\" lock (1 or 24 hours)\n* Vault progress saves with your cloud save\n* Every game now has its own ID (SGS-XXXX-XXXX)\n* New \"Report a broken game\" button on every game\n* Owner can mark a game as broken, and everyone sees it\n* New Stats box with the game count and this month's jsDelivr hits\n* Leftover data from removed apps is cleaned up automatically",
-  "updatedAt": "2026-11-29T05:50:54.860Z"
+  "updatedAt": "2026-11-29T05:50:56.723Z"
 }
