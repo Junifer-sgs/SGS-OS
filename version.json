@@ -1,6 +1,6 @@
 {
-  "version": "v4.7.0",
-  "name": "general stuff plus games",
-  "details": "### New Features\n- Added the new Terminal Command Deck layout.\n- Integrated new navigation, search, clock, widgets, and taskbar elements.\n\n### Game Library\n- Removed all Roblox-related games from the catalog.\n- Expanded game-card dimensions for larger artwork.\n- Improved game-card action icon spacing.\n- Continued improvements to game catalog loading and reliability.\n\n### SGS Cinema\n- Improved movie player opening behavior.\n- Added a dedicated video display viewport.\n- Improved player window controls.\n- Worked on popup prevention and proxy integration.\n\n### Accounts & Login\n- Reworked sign-in and account-creation behavior.\n- Improved session verification and persistence.\n- Fixed account panel and username display issues.\n- Improved sign-out handling.\n\n### Removed Features\n- Completely removed the Wallpapers feature.\n- Removed wallpaper selection, generation, and restoration functionality.",
-  "updatedAt": "2026-11-20T01:13:48.538Z"
+  "version": "v2.6.0",
+  "name": "The Vault Update",
+  "details": "* New Vault tab with Vault Coins, a pretend currency that only exists inside SGS OS (not real money)\n* Casino games and a live multiplayer Jackpot table\n* Daily reward and quests (play games, login streaks)\n* Crate system and a shop with 24 collectible badges (Common, Rare, Epic, Legendary)\n* Show your Vault badge next to your name in chat\n* Daily loss limit and a \"Take a break\" lock (1 or 24 hours)\n* Vault progress saves with your cloud save\n* Every game now has its own ID (SGS-XXXX-XXXX)\n* New \"Report a broken game\" button on every game\n* Owner can mark a game as broken, and everyone sees it\n* New Stats box with the game count and this month's jsDelivr hits\n* Leftover data from removed apps is cleaned up automatically",
+  "updatedAt": "2026-11-29T05:50:54.860Z"
 }
