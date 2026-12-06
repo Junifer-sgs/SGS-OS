@@ -1,0 +1,42 @@
+name: Build games pack
+
+# Runs by itself whenever you change anything in games-src/ (for example add.txt or remove.txt),
+# and any time you press "Run workflow" on the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games-src/**'
+      - 'tools/build_games_pack.py'
+      - '.github/workflows/build-games-pack.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: games-pack
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build the games pack
+        run: python tools/build_games_pack.py build --out dist
+
+      - name: Publish it on the games-pack branch
+        run: |
+          cd dist
+          git init -q -b games-pack
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games-pack.json games-pack.meta.json
+          git commit -q -m "Games pack for ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" games-pack
