@@ -1,0 +1,15 @@
+# Games to add. One game per line. Lines starting with # are just notes and are ignored.
+#
+#   Name | link to the game
+#   Name | link to the game | link to a cover picture (optional)
+#   Name | html:my-game.html | link to a cover picture (optional)
+#
+# Use html:file.html for a game file you put in the games-src/html folder: it is stored inside the pack.
+# Links must start with https://  and the name cannot contain the | character.
+# Links on jsDelivr or GitHub raw sites run inside SGS OS; other links open as a normal page.
+# (To force one way, add  | fetch  or  | direct  as a 4th part, leaving the cover picture part empty if you do not have one.)
+#
+# Examples (delete the # to turn one on):
+#   My Cool Game | https://example.com/my-cool-game/
+#   Another Game | https://cdn.jsdelivr.net/gh/someone/their-repo@main/game.html | https://example.com/cover.png
+#   Stored Game | html:stored-game.html

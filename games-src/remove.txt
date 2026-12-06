@@ -1,0 +1,10 @@
+# Games to hide. One rule per line. Lines starting with # are just notes and are ignored.
+#
+#   Game Name              hides every game with exactly that name (capital letters do not matter)
+#   re:pattern             hides every game whose name matches the pattern, for example  re:zombie
+#   url:text               hides every game whose link contains that text, for example  url:badsite.com
+#
+# Examples (delete the # to turn one on):
+#   Some Game I Do Not Want
+#   re:^test
+#   url:example-bad-host.com
