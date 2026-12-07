@@ -8,3 +8,5 @@
 #   Some Game I Do Not Want
 #   re:^test
 #   url:example-bad-host.com
+-3
+-b
