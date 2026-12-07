@@ -1,3 +1,1 @@
-Put self-contained .html game files here, then add a line to games-src/add.txt like:
-  My Game | html:my-game.html
-The file name must match exactly.
+I DONT OWN THESE GAMES BUT LIKE A FEW SO LIKE MSG ME ON DISCORD IF YOU WANT THEM GONE
