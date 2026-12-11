@@ -50,6 +50,69 @@ def dump(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+# ---------------------------------------------------------------- game ids (the SGS-XXXX-XXXX ids shown on each game in SGS OS)
+JS_SPACE = " \t\n\r\x0b\x0c\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+ID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+ID_RE = re.compile(r"^(?:SGS-)?([0-9A-Z]{4})-([0-9A-Z]{4})$")
+
+
+def _imul(a, b):
+    return (a * b) & 0xFFFFFFFF
+
+
+def _h53(text):
+    """The same hash SGS OS uses (it works on 16-bit text units, so emoji count as two)."""
+    raw = text.encode("utf-16-le", "surrogatepass")
+    h1, h2 = 0xDEADBEEF, 0x41C6CE57
+    for i in range(0, len(raw), 2):
+        ch = raw[i] | (raw[i + 1] << 8)
+        h1 = _imul(h1 ^ ch, 2654435761)
+        h2 = _imul(h2 ^ ch, 1597334677)
+    h1 = _imul(h1 ^ (h1 >> 16), 2246822507)
+    h1 ^= _imul(h2 ^ (h2 >> 13), 3266489909)
+    h2 = _imul(h2 ^ (h2 >> 16), 2246822507)
+    h2 ^= _imul(h1 ^ (h1 >> 13), 3266489909)
+    return 4294967296 * (h2 & 2097151) + h1
+
+
+def game_id(library, name, link):
+    n = _h53("|".join([library, name, link])) % 1099511627776
+    code = ""
+    for _ in range(8):
+        code = ID_ALPHABET[n % 32] + code
+        n //= 32
+    return "SGS-" + code[:4] + "-" + code[4:]
+
+
+def entry_id(entry, kind):
+    """The id SGS OS will show for this entry. kind is 'catalog' or 'added'."""
+    name = str(entry.get("name") or "").strip(JS_SPACE)
+    lib = str(entry.get("source") if entry.get("source") is not None else "")
+    if kind == "catalog" and entry.get("extra"):
+        link = str(entry["extra"])
+    elif kind == "catalog" and entry.get("arcadeId"):
+        link = str(entry["arcadeId"])
+    else:
+        link = str(entry.get("url") or "")
+    if not link:   # SGS OS falls back to its own internal id here; these entries are not playable and are never shown
+        link = "t:%s:%s" % (lib, entry["id"] if entry.get("id") is not None else name)
+    return game_id(lib, name, link)
+
+
+def parse_ids(text):
+    """'SGS-ABCD-1234, EFGH-5678' -> ({'SGS-ABCD-1234', 'SGS-EFGH-5678'}, [bad pieces])"""
+    ids, bad = set(), []
+    for piece in re.split(r"[,\s]+", text.strip()):
+        if not piece:
+            continue
+        m = ID_RE.match(piece.upper())
+        if m:
+            ids.add("SGS-%s-%s" % (m.group(1), m.group(2)))
+        else:
+            bad.append(piece)
+    return ids, bad
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "game"
 
@@ -104,14 +167,27 @@ def parse_add(text, html_dir):
 
 
 def parse_remove(text):
-    """One rule per line: a game name  |  re:pattern (names)  |  url:text (anything whose link contains it)"""
-    rules, errors = [], []
+    """One rule per line:  a game name | re:pattern | url:text | id:SGS-XXXX-XXXX, SGS-... | ex: ids (with a blank name before the |)"""
+    rules, errors, keep = [], [], None
     for n, line in enumerate(text.splitlines(), 1):
         s = line.strip().lstrip("\ufeff")
         if not s or s.startswith("#"):
             continue
         low = s.lower()
-        if low.startswith("re:"):
+        m = re.match(r"(?i)^(?:all)?\s*\|\s*ex\s*:(.*)$", s)
+        if m:                                          # blank name = all games;  | ex: ids  = all EXCEPT these
+            ids, bad = parse_ids(m.group(1))
+            if bad or not ids:
+                errors.append((n, "after ex: write the game ids to keep, separated by commas (they look like SGS-ABCD-1234)" + (", not '%s'" % bad[0] if bad else "")))
+            else:
+                keep = (keep or set()) | ids
+        elif low.startswith("id:"):
+            ids, bad = parse_ids(s[3:])
+            if bad or not ids:
+                errors.append((n, "after id: write game ids separated by commas (they look like SGS-ABCD-1234)" + (", not '%s'" % bad[0] if bad else "")))
+            else:
+                rules.append(("id", ids))
+        elif low.startswith("re:"):
             try:
                 rules.append(("re", re.compile(s[3:].strip(), re.I)))
             except re.error as e:
@@ -122,21 +198,30 @@ def parse_remove(text):
                 errors.append((n, "url: needs at least 3 characters"))
             else:
                 rules.append(("url", val))
+        elif "|" in s:
+            errors.append((n, "a | line must start with a blank name and then ex:  for example   | ex: SGS-ABCD-1234"))
         else:
             rules.append(("name", s.casefold()))
-    return rules, errors
+    return rules, keep, errors
 
 
-def is_removed(entry, rules):
+def is_removed(entry, rules, keep, kind):
     name = str(entry.get("name") or "").strip().casefold()
     url = str(entry.get("url") or "")
     url = "" if url.startswith("data:") else url.casefold()
-    for kind, val in rules:
-        if kind == "name" and name == val:
+    gid = None
+    if keep is not None or any(k == "id" for k, _ in rules):
+        gid = entry_id(entry, kind)
+    if keep is not None and gid not in keep:
+        return True
+    for kind_, val in rules:
+        if kind_ == "name" and name == val:
             return True
-        if kind == "re" and val.search(str(entry.get("name") or "")):
+        if kind_ == "re" and val.search(str(entry.get("name") or "")):
             return True
-        if kind == "url" and url and val in url:
+        if kind_ == "url" and url and val in url:
+            return True
+        if kind_ == "id" and gid in val:
             return True
     return False
 
@@ -182,17 +267,29 @@ def make_pack(src, out_dir, write):
         p = src / name
         return p.read_text(encoding="utf-8") if p.is_file() else ""
 
-    rules, e1 = parse_remove(read("remove.txt"))
+    rules, keep, e1 = parse_remove(read("remove.txt"))
     urls, embeds, e2 = parse_add(read("add.txt"), src / "html")
     errs = [("remove.txt", n, m) for n, m in e1] + [("add.txt", n, m) for n, m in e2]
     if errs:
         raise Problem("Please fix these first:\n" + "\n".join("  %s line %d: %s" % e for e in errs))
 
-    catalog = [e for e in catalog if not is_removed(e, rules)]
-    added = [e for e in added if not is_removed(e, rules)]
-    gone = (n_cat - len(catalog)) + (n_add - len(added))
-
     notes = []
+    wanted = set(keep or set())
+    for kind_, val in rules:
+        if kind_ == "id":
+            wanted |= val
+    if wanted:
+        existing = {entry_id(e, "catalog") for e in catalog} | {entry_id(e, "added") for e in added}
+        for missing in sorted(wanted - existing):
+            notes.append("the id %s does not match any game (check it for typing mistakes)" % missing)
+        if keep is not None and not (keep & existing):
+            raise Problem("None of the ids after  | ex:  match a game, so this would remove EVERY game. Check the ids in remove.txt.")
+    catalog = [e for e in catalog if not is_removed(e, rules, keep, "catalog")]
+    added = [e for e in added if not is_removed(e, rules, keep, "added")]
+    gone = (n_cat - len(catalog)) + (n_add - len(added))
+    if keep is not None:
+        notes.append("ex: kept %d of the %d games that were there (everything else was removed)" % (len(catalog) + len(added), n_cat + n_add))
+
     names = {str(e.get("name") or "").strip().casefold() for e in catalog + added}
     ids = {str(e.get("id")) for e in added}
     blob_ids = set(blobs)
@@ -274,11 +371,17 @@ REMOVE_TEMPLATE = """# Games to hide. One rule per line. Lines starting with # a
 #   Game Name              hides every game with exactly that name (capital letters do not matter)
 #   re:pattern             hides every game whose name matches the pattern, for example  re:zombie
 #   url:text               hides every game whose link contains that text, for example  url:badsite.com
+#   id:SGS-ABCD-1234       hides one exact game. Use the game id shown under the game in SGS OS (click it to copy).
+#                          Several at once:  id:SGS-ABCD-1234, SGS-EFGH-5678
+#   | ex: SGS-ABCD-1234, SGS-EFGH-5678
+#                          "all except": a blank name, then a |, then ex: and the ids to KEEP. Every other game
+#                          that was there before is removed. Games you add in add.txt are not affected.
 #
 # Examples (delete the # to turn one on):
 #   Some Game I Do Not Want
 #   re:^test
 #   url:example-bad-host.com
+#   id:SGS-ABCD-1234
 """
 HTML_README = "Put self-contained .html game files here, then add a line to games-src/add.txt like:\n  My Game | html:my-game.html\nThe file name must match exactly.\n"
 
