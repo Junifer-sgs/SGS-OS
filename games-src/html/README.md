@@ -1,0 +1,1 @@
+These games are not owned by SGS, only some of them are ported to web by the SGS team, if you would like a game removed then please contact me on discord. And also all the IPs of the game belong to their rightful owners and I also don't make ANY money from this so like yea.
