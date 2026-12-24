@@ -5,3 +5,4 @@ Raft | html:Raft.html | https://plain-enam-prod-public.komododecks.com/202612/20
 OSU | html:OSU.html | https://plain-enam-prod-public.komododecks.com/202612/21/0bb7Aun5oqBf6cuklgCZ/image.png
 Surf Go | html:Surf-Go.html | https://plain-enam-prod-public.komododecks.com/202612/24/WEsT4NX3Ih6IQCdxGkut/image.png
 Deltarune (1-5) | html:Deltarune.html | https://plain-enam-prod-public.komododecks.com/202612/24/ZtqPrXjJgsdag5BBhpOm/image.png
+Silksong | html:silksong.html | https://plain-enam-prod-public.komododecks.com/202612/24/m8zPh8nGQIZ8TiFpBYpJ/image.png
